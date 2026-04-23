@@ -3,38 +3,32 @@ import { useNavigate } from "react-router-dom";
 
 import { mahasiswaList } from "@/Data/Dummy";
 
-import Button from "@/Pages/Admin/Components/Button";
-import Card from "@/Pages/Admin/Components/Card";
-import Heading from "@/Pages/Admin/Components/Heading";
-import Input from "@/Pages/Auth/Components/Input";
-import Label from "@/Pages/Auth/Components/Label";
+import Card from "@/pages/Admin/Components/Card";
+import Heading from "@/pages/Admin/Components/Heading";
+import Button from "@/pages/Admin/Components/Button";
+
+import MahasiswaTable from "@/pages/Admin/Mahasiswa/MahasiswaTable";
+import MahasiswaModal from "@/pages/Admin/Mahasiswa/MahasiswaModal";
 
 const Mahasiswa = () => {
   const navigate = useNavigate();
 
   const [mahasiswa, setMahasiswa] = useState([]);
-  const [form, setForm] = useState({ nim: "", nama: "" });
+  const [selectedMahasiswa, setSelectedMahasiswa] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isEdit, setIsEdit] = useState(false);
-
-  // ── useEffect: load data saat komponen pertama kali dimuat ──
-  const fetchMahasiswa = async () => {
-    // bisa disimulasikan delay atau nanti diganti fetch API
-    setMahasiswa(mahasiswaList);
-  };
 
   useEffect(() => {
-    setTimeout(() => fetchMahasiswa(), 500);
+    setMahasiswa(mahasiswaList);
   }, []);
 
-  // ── CRUD ──
-  const addMahasiswa = (newData) => {
-    setMahasiswa([...mahasiswa, newData]);
+  // CRUD
+  const storeMahasiswa = (data) => {
+    setMahasiswa([...mahasiswa, data]);
   };
 
-  const updateMahasiswa = (nim, newData) => {
+  const updateMahasiswa = (data) => {
     const updated = mahasiswa.map((mhs) =>
-      mhs.nim === nim ? { ...mhs, ...newData } : mhs
+      mhs.nim === data.nim ? data : mhs
     );
     setMahasiswa(updated);
   };
@@ -44,44 +38,28 @@ const Mahasiswa = () => {
     setMahasiswa(filtered);
   };
 
-  // ── Form ──
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
-
+  // Modal control
   const openAddModal = () => {
-    setIsModalOpen(true);
-    setForm({ nim: "", nama: "" });
-    setIsEdit(false);
-  };
-
-  const handleEdit = (mhs) => {
-    setForm({ nim: mhs.nim, nama: mhs.nama });
-    setIsEdit(true);
+    setSelectedMahasiswa(null);
     setIsModalOpen(true);
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!form.nim || !form.nama) {
-      alert("NIM dan Nama wajib diisi");
-      return;
-    }
+  const openEditModal = (mhs) => {
+    setSelectedMahasiswa(mhs);
+    setIsModalOpen(true);
+  };
 
-    if (isEdit) {
-      updateMahasiswa(form.nim, form);
+  const handleSubmit = (form) => {
+    if (selectedMahasiswa) {
+      updateMahasiswa(form);
     } else {
       const exists = mahasiswa.find((m) => m.nim === form.nim);
       if (exists) {
         alert("NIM sudah terdaftar!");
         return;
       }
-      addMahasiswa(form);
+      storeMahasiswa(form);
     }
-
-    setForm({ nim: "", nama: "" });
-    setIsEdit(false);
-    setIsModalOpen(false);
   };
 
   const handleDelete = (nim) => {
@@ -97,110 +75,23 @@ const Mahasiswa = () => {
           <Heading as="h2" className="mb-0 text-left">
             Daftar Mahasiswa
           </Heading>
-          <Button onClick={() => openAddModal()}>+ Tambah Mahasiswa</Button>
+          <Button onClick={openAddModal}>+ Tambah Mahasiswa</Button>
         </div>
 
-        <table className="w-full text-sm text-left border-collapse">
-          <thead>
-            <tr className="bg-gray-100">
-              <th className="border px-4 py-2">NIM</th>
-              <th className="border px-4 py-2">Nama</th>
-              <th className="border px-4 py-2">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {mahasiswa.map((mhs) => (
-              <tr key={mhs.nim} className="hover:bg-gray-50">
-                <td className="border px-4 py-2">{mhs.nim}</td>
-                <td className="border px-4 py-2">{mhs.nama}</td>
-                <td className="border px-4 py-2 space-x-2">
-                  <Button
-                    size="sm"
-                    onClick={() => navigate(`/admin/mahasiswa/${mhs.nim}`)}
-                  >
-                    Detail
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="warning"
-                    onClick={() => handleEdit(mhs)}
-                  >
-                    Edit
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    onClick={() => handleDelete(mhs.nim)}
-                  >
-                    Hapus
-                  </Button>
-                </td>
-              </tr>
-            ))}
-            {mahasiswa.length === 0 && (
-              <tr>
-                <td colSpan={3} className="text-center py-4 text-gray-400">
-                  Memuat data...
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <MahasiswaTable
+          mahasiswa={mahasiswa}
+          openEditModal={openEditModal}
+          onDelete={handleDelete}
+          onDetail={(nim) => navigate(`/admin/mahasiswa/${nim}`)}
+        />
       </Card>
 
-      {isModalOpen && (
-        <div className="fixed inset-0 flex items-center justify-center bg-[rgba(0,0,0,0.3)] z-50">
-          <div className="bg-white rounded-lg shadow-lg w-full max-w-md">
-            <div className="flex justify-between items-center p-4 border-b">
-              <h2 className="text-lg font-semibold">
-                {isEdit ? "Edit Mahasiswa" : "Tambah Mahasiswa"}
-              </h2>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="text-gray-600 hover:text-red-500 text-xl"
-              >
-                &times;
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="p-4 space-y-4">
-              <div>
-                <Label htmlFor="nim">NIM</Label>
-                <Input
-                  type="text"
-                  name="nim"
-                  value={form.nim}
-                  onChange={handleChange}
-                  readOnly={isEdit}
-                  placeholder="Masukkan NIM"
-                  required
-                />
-              </div>
-              <div>
-                <Label htmlFor="nama">Nama</Label>
-                <Input
-                  type="text"
-                  name="nama"
-                  value={form.nama}
-                  onChange={handleChange}
-                  placeholder="Masukkan Nama"
-                  required
-                />
-              </div>
-              <div className="flex justify-end space-x-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setIsModalOpen(false)}
-                >
-                  Batal
-                </Button>
-                <Button type="submit">Simpan</Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <MahasiswaModal
+        isModalOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleSubmit}
+        selectedMahasiswa={selectedMahasiswa}
+      />
     </>
   );
 };
